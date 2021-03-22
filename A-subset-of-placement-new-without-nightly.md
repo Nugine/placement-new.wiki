@@ -77,6 +77,42 @@ Unsafe code can trust `UninitProject`'s behavior because it's an unsafe trait.
 
 When Rust 1.51 becomes stable, you may no longer need to project a struct. `std::ptr::addr_of_mut!` can create a mut raw pointer to an uninitialized place.
 
+You can create a large struct on the heap without memcpy.
+
+```rust
+impl State {
+    /// Initializes a [`State`] completely.
+    pub fn init(this: &mut MaybeUninit<Self>) {
+        Self::init_zeroed(this);
+
+        let this = uninit_project!(this);
+        overwrite(&mut this.a, 0);
+        memset_zeroed(&mut this.e)
+    }
+
+    /// Initializes a [`State`] partially.
+    /// Assumes that `this` is filled with zero.
+    pub fn init_zeroed(this: &mut MaybeUninit<Self>) {
+        let this = uninit_project!(this);
+
+        overwrite(&mut this.b, String::new());
+        overwrite(&mut this.c, HashMap::new());
+
+        for v in uninit_project!(&mut this.d) {
+            overwrite(v, Vec::new())
+        }
+    }
+
+    #[must_use]
+    pub fn new_boxed() -> Box<Self> {
+        // # Safety
+        // The allocated memory is filled with zero.
+        // So `init_zeroed` can initialize `Self` correctly.
+        unsafe { Box::emplace_zeroed_with(Self::init_zeroed) }
+    }
+}
+```
+
 ### Project an enum
 
 A `repr(C)` enum can be projected to multiple variant types.
