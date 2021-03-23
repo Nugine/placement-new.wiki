@@ -73,7 +73,7 @@ unsafe impl UninitProject<__UninitStruct__State> for State {
 }
 ```
 
-Unsafe code can trust `UninitProject`'s behavior because it's an unsafe trait.
+Callers can trust `UninitProject`'s behavior because it's an unsafe trait.
 
 When Rust 1.51 becomes stable, you may no longer need to project a struct. `std::ptr::addr_of_mut!` can create a mut raw pointer to an uninitialized place.
 
